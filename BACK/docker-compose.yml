@@ -1,0 +1,256 @@
+name: melodicity
+
+x-app-defaults: &app-defaults
+  restart: unless-stopped
+  depends_on:
+    kafka:
+      condition: service_healthy
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_started
+  networks:
+    - melodicity-net
+
+services:
+  # ------------------------------------------------------------------
+  # DATA LAYER
+  # ------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: melodicity-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-melodicity}
+      POSTGRES_USER: ${POSTGRES_USER:-melodicity_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-melodicity_password}
+    # wal_level=logical is required by Debezium's CDC (logical replication slots)
+    command: ["postgres", "-c", "wal_level=logical", "-c", "max_wal_senders=10", "-c", "max_replication_slots=10"]
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-melodicity_user} -d ${POSTGRES_DB:-melodicity}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - melodicity-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: melodicity-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - melodicity-net
+
+  minio:
+    image: minio/minio:latest
+    container_name: melodicity-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio_admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minio_password}
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # Console UI
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - melodicity-net
+
+  # ------------------------------------------------------------------
+  # MESSAGE BROKER (KRaft mode - no Zookeeper needed)
+  # ------------------------------------------------------------------
+  kafka:
+    image: apache/kafka:3.7.0
+    container_name: melodicity-kafka
+    ports:
+      - "9092:9092"       # host access (KAFKA_ADVERTISED_LISTENERS -> localhost:9092)
+      - "29092:29092"     # internal docker-network access, used by other containers
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,CONTROLLER://0.0.0.0:29093,PLAINTEXT_HOST://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      CLUSTER_ID: "MelodicityKRaftCluster01"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+    networks:
+      - melodicity-net
+
+  # Web UI to inspect topics/messages while developing - optional but handy.
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: melodicity-kafka-ui
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: connect
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://kafka-connect:8083
+    ports:
+      - "8090:8080"
+    networks:
+      - melodicity-net
+
+  # ------------------------------------------------------------------
+  # CDC: Kafka Connect bundled with Debezium connectors
+  # ------------------------------------------------------------------
+  kafka-connect:
+    image: debezium/connect:2.7.0.Final
+    container_name: melodicity-kafka-connect
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      BOOTSTRAP_SERVERS: kafka:29092
+      GROUP_ID: melodicity-connect-cluster
+      CONFIG_STORAGE_TOPIC: melodicity_connect_configs
+      OFFSET_STORAGE_TOPIC: melodicity_connect_offsets
+      STATUS_STORAGE_TOPIC: melodicity_connect_statuses
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+    ports:
+      - "18083:8083"   # Kafka Connect REST API (host 18083 -> tranh trung port 8083 cua audio-processing-service)
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8083/connectors"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+    networks:
+      - melodicity-net
+
+  # ------------------------------------------------------------------
+  # APPLICATION SERVICES (Spring Boot skeletons - chi co /actuator/health)
+  # ------------------------------------------------------------------
+  api-gateway:
+    <<: *app-defaults
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: melodicity-api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY}
+
+  user-service:
+    <<: *app-defaults
+    build:
+      context: .
+      dockerfile: user-service/Dockerfile
+    container_name: melodicity-user-service
+    ports:
+      - "8081:8081"
+
+  song-service:
+    <<: *app-defaults
+    build:
+      context: .
+      dockerfile: song-service/Dockerfile
+    container_name: melodicity-song-service
+    ports:
+      - "8182:8082"
+
+  audio-processing-service:
+    <<: *app-defaults
+    build:
+      context: .
+      dockerfile: audio-processing-service/Dockerfile
+    container_name: melodicity-audio-processing-service
+    ports:
+      - "8083:8083"
+
+  social-service:
+    <<: *app-defaults
+    build:
+      context: .
+      dockerfile: social-service/Dockerfile
+    container_name: melodicity-social-service
+    ports:
+      - "8084:8084"
+
+  notification-service:
+    <<: *app-defaults
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    container_name: melodicity-notification-service
+    ports:
+      - "8085:8085"
+
+  recommendation-service:
+    <<: *app-defaults
+    build:
+      context: .
+      dockerfile: recommendation-service/Dockerfile
+    container_name: melodicity-recommendation-service
+    ports:
+      - "8086:8086"
+
+  analytics-service:
+    <<: *app-defaults
+    build:
+      context: .
+      dockerfile: analytics-service/Dockerfile
+    container_name: melodicity-analytics-service
+    ports:
+      - "8087:8087"
+
+  search-service:
+    <<: *app-defaults
+    build:
+      context: .
+      dockerfile: search-service/Dockerfile
+    container_name: melodicity-search-service
+    ports:
+      - "8088:8088"
+
+  live-service:
+    <<: *app-defaults
+    build:
+      context: .
+      dockerfile: live-service/Dockerfile
+    container_name: melodicity-live-service
+    ports:
+      - "8089:8089"
+
+networks:
+  melodicity-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  kafka_data:

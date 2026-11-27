@@ -1,0 +1,21 @@
+{
+  "name": "melodicity-postgres-connector",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "database.hostname": "postgres",
+    "database.port": "5432",
+    "database.user": "melodicity_user",
+    "database.password": "melodicity_password",
+    "database.dbname": "melodicity",
+    "topic.prefix": "melodicity",
+    "plugin.name": "pgoutput",
+
+    "_comment_sprint0": "Sprint 0: connector nay chi de CHUNG MINH ket noi Debezium <-> Postgres hoat dong. Chua co outbox_events table (se tao o Sprint 2), nen table.include.list o duoi dang tam thoi trong/comment lai.",
+
+    "_comment_sprint2_TODO": "Sprint 2 se doi 'table.include.list' thanh 'public.outbox_events' va bat Outbox Event Router SMT (transforms) de tach event that (SongUploaded, SongLiked...) ra tung topic rieng, vi du: outbox.event.Song",
+
+    "table.include.list": "public.outbox_events",
+    "tombstones.on.delete": "false",
+    "publication.autocreate.mode": "filtered"
+  }
+}
