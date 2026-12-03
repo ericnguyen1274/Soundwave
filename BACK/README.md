@@ -1,4 +1,4 @@
-# Melodicity Backend — Sprint 0 (Infra Skeleton)
+# Soundwave Backend — Sprint 0 (Infra Skeleton)
 
 Hạ tầng nền + khung 10 service Spring Boot rỗng, mỗi service chỉ có
 `/actuator/health`. Chưa có business logic — logic thật sẽ được thêm dần
@@ -64,7 +64,7 @@ curl -X POST -H "Content-Type: application/json" \
   http://localhost:18083/connectors
 
 # Kiểm tra trạng thái
-curl http://localhost:18083/connectors/melodicity-postgres-connector/status
+curl http://localhost:18083/connectors/soundwave-postgres-connector/status
 ```
 
 `connector.state` và `tasks[0].state` phải là `RUNNING`. Bảng

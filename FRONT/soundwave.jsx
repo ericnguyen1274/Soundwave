@@ -577,7 +577,20 @@ function PlayerBar({
   );
 }
 
-export default function Melodicity({ currentUser, onLogout }) {
+function readMigratedStorage(key) {
+  const saved = window.localStorage.getItem(key);
+  if (saved !== null) return saved;
+
+  const legacyKey = key.replace(/^soundwave_/, "melodicity_");
+  const legacySaved = window.localStorage.getItem(legacyKey);
+  if (legacySaved !== null) {
+    window.localStorage.setItem(key, legacySaved);
+    window.localStorage.removeItem(legacyKey);
+  }
+  return legacySaved;
+}
+
+export default function Soundwave({ currentUser, onLogout }) {
   const [view, setView] = useState("now-playing");
   const [theme, setTheme] = useState("light");
   const isDark = theme === "dark";
@@ -588,12 +601,12 @@ export default function Melodicity({ currentUser, onLogout }) {
   const [queue, setQueue] = useState(initialQueue);
 
   // --- Favourites (shared across every view, keyed by track title, persisted to localStorage) ---
-  const favouritesStorageKey = currentUser ? `melodicity_favourites_${currentUser.id}` : "melodicity_favourites_guest";
+  const favouritesStorageKey = currentUser ? `soundwave_favourites_${currentUser.id}` : "soundwave_favourites_guest";
 
   const [favourites, setFavourites] = useState(() => {
     if (typeof window === "undefined") return {};
     try {
-      const saved = window.localStorage.getItem(favouritesStorageKey);
+      const saved = readMigratedStorage(favouritesStorageKey);
       if (saved) return JSON.parse(saved);
       // fallback: seed from initialQueue
       return Object.fromEntries(
@@ -625,12 +638,12 @@ export default function Melodicity({ currentUser, onLogout }) {
   // --- Playlists rieng cua user (nhieu playlist, moi cai chua nhieu bai) ---
   // Luu vao localStorage de khong mat khi F5 - moi user tren cung 1 may co
   // playlist rieng vi key gan theo user id.
-  const playlistsStorageKey = currentUser ? `melodicity_playlists_${currentUser.id}` : "melodicity_playlists_guest";
+  const playlistsStorageKey = currentUser ? `soundwave_playlists_${currentUser.id}` : "soundwave_playlists_guest";
 
   const [playlists, setPlaylists] = useState(() => {
     if (typeof window === "undefined") return [];
     try {
-      const saved = window.localStorage.getItem(playlistsStorageKey);
+      const saved = readMigratedStorage(playlistsStorageKey);
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
@@ -905,7 +918,7 @@ export default function Melodicity({ currentUser, onLogout }) {
               ✦
             </div>
             <span className={`font-bold text-lg ${isDark ? "text-white" : "text-slate-800"}`}>
-              Melo<span className="text-[#5b3df0]">dicity</span>
+              Sound<span className="text-[#5b3df0]">wave</span>
             </span>
           </div>
 

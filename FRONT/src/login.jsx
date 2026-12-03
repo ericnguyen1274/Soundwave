@@ -38,7 +38,7 @@ export default function LoginPage({ onLoggedIn }) {
             ✦
           </div>
           <span className="font-bold text-2xl text-white">
-            Melo<span className="text-[#a78bfa]">dicity</span>
+            Sound<span className="text-[#a78bfa]">wave</span>
           </span>
         </div>
 

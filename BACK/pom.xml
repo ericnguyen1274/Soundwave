@@ -4,11 +4,11 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>com.melodicity</groupId>
-  <artifactId>melodicity-backend</artifactId>
+  <groupId>com.soundwave</groupId>
+  <artifactId>soundwave-backend</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <packaging>pom</packaging>
-  <name>melodicity-backend</name>
+  <name>soundwave-backend</name>
   <description>Sprint 0 skeleton - one module per microservice, empty logic, healthcheck only</description>
 
   <parent>

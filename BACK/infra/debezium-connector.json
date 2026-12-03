@@ -1,5 +1,5 @@
 {
-  "name": "melodicity-postgres-connector",
+  "name": "soundwave-postgres-connector",
   "config": {
     "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
     "database.hostname": "postgres",
@@ -7,7 +7,7 @@
     "database.user": "melodicity_user",
     "database.password": "melodicity_password",
     "database.dbname": "melodicity",
-    "topic.prefix": "melodicity",
+    "topic.prefix": "soundwave",
     "plugin.name": "pgoutput",
 
     "_comment_sprint0": "Sprint 0: connector nay chi de CHUNG MINH ket noi Debezium <-> Postgres hoat dong. Chua co outbox_events table (se tao o Sprint 2), nen table.include.list o duoi dang tam thoi trong/comment lai.",

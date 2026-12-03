@@ -1,6 +1,6 @@
 # ✅ All Steps Completed
 
-- [x] Step 1: Update `melodicity.jsx` - Added localStorage persistence for favourites, passed props to all views
+- [x] Step 1: Update `soundwave.jsx` - Added localStorage persistence for favourites, passed props to all views
 - [x] Step 2: Rewrite `favourites.jsx` - Proper track listing with star button + PlaylistMenuButton
 - [x] Step 3: Update `songs.jsx` - Added star + PlaylistMenuButton to each track row
 - [x] Step 4: Update `trending.jsx` - Added star + PlaylistMenuButton to each track row

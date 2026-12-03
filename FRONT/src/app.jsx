@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
-import Melodicity from "../melodicity.jsx";
+import Soundwave from "../soundwave.jsx";
 import LoginPage from "./login.jsx";
 import { getAccessToken, getCurrentUser, logout } from "./auth.js";
 
@@ -41,5 +41,5 @@ export default function App() {
 
   if (checking) return <SplashScreen />;
   if (!user) return <LoginPage onLoggedIn={setUser} />;
-  return <Melodicity currentUser={user} onLogout={handleLogout} />;
+  return <Soundwave currentUser={user} onLogout={handleLogout} />;
 }

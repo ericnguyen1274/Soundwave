@@ -1,4 +1,4 @@
-name: melodicity
+name: soundwave
 
 x-app-defaults: &app-defaults
   restart: unless-stopped
@@ -10,7 +10,7 @@ x-app-defaults: &app-defaults
     redis:
       condition: service_started
   networks:
-    - melodicity-net
+    - soundwave-net
 
 services:
   # ------------------------------------------------------------------
@@ -18,7 +18,7 @@ services:
   # ------------------------------------------------------------------
   postgres:
     image: postgres:16-alpine
-    container_name: melodicity-postgres
+    container_name: soundwave-postgres
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-melodicity}
       POSTGRES_USER: ${POSTGRES_USER:-melodicity_user}
@@ -36,21 +36,21 @@ services:
       timeout: 5s
       retries: 20
     networks:
-      - melodicity-net
+      - soundwave-net
 
   redis:
     image: redis:7-alpine
-    container_name: melodicity-redis
+    container_name: soundwave-redis
     ports:
       - "6379:6379"
     volumes:
       - redis_data:/data
     networks:
-      - melodicity-net
+      - soundwave-net
 
   minio:
     image: minio/minio:latest
-    container_name: melodicity-minio
+    container_name: soundwave-minio
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio_admin}
@@ -66,14 +66,14 @@ services:
       timeout: 5s
       retries: 20
     networks:
-      - melodicity-net
+      - soundwave-net
 
   # ------------------------------------------------------------------
   # MESSAGE BROKER (KRaft mode - no Zookeeper needed)
   # ------------------------------------------------------------------
   kafka:
     image: apache/kafka:3.7.0
-    container_name: melodicity-kafka
+    container_name: soundwave-kafka
     ports:
       - "9092:9092"       # host access (KAFKA_ADVERTISED_LISTENERS -> localhost:9092)
       - "29092:29092"     # internal docker-network access, used by other containers
@@ -99,12 +99,12 @@ services:
       timeout: 10s
       retries: 15
     networks:
-      - melodicity-net
+      - soundwave-net
 
   # Web UI to inspect topics/messages while developing - optional but handy.
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
-    container_name: melodicity-kafka-ui
+    container_name: soundwave-kafka-ui
     depends_on:
       kafka:
         condition: service_healthy
@@ -116,14 +116,14 @@ services:
     ports:
       - "8090:8080"
     networks:
-      - melodicity-net
+      - soundwave-net
 
   # ------------------------------------------------------------------
   # CDC: Kafka Connect bundled with Debezium connectors
   # ------------------------------------------------------------------
   kafka-connect:
     image: debezium/connect:2.7.0.Final
-    container_name: melodicity-kafka-connect
+    container_name: soundwave-kafka-connect
     depends_on:
       kafka:
         condition: service_healthy
@@ -131,10 +131,10 @@ services:
         condition: service_healthy
     environment:
       BOOTSTRAP_SERVERS: kafka:29092
-      GROUP_ID: melodicity-connect-cluster
-      CONFIG_STORAGE_TOPIC: melodicity_connect_configs
-      OFFSET_STORAGE_TOPIC: melodicity_connect_offsets
-      STATUS_STORAGE_TOPIC: melodicity_connect_statuses
+      GROUP_ID: soundwave-connect-cluster
+      CONFIG_STORAGE_TOPIC: soundwave_connect_configs
+      OFFSET_STORAGE_TOPIC: soundwave_connect_offsets
+      STATUS_STORAGE_TOPIC: soundwave_connect_statuses
       CONFIG_STORAGE_REPLICATION_FACTOR: 1
       OFFSET_STORAGE_REPLICATION_FACTOR: 1
       STATUS_STORAGE_REPLICATION_FACTOR: 1
@@ -148,7 +148,7 @@ services:
       timeout: 10s
       retries: 15
     networks:
-      - melodicity-net
+      - soundwave-net
 
   # ------------------------------------------------------------------
   # APPLICATION SERVICES (Spring Boot skeletons - chi co /actuator/health)
@@ -158,7 +158,7 @@ services:
     build:
       context: .
       dockerfile: api-gateway/Dockerfile
-    container_name: melodicity-api-gateway
+    container_name: soundwave-api-gateway
     ports:
       - "8080:8080"
     environment:
@@ -169,7 +169,7 @@ services:
     build:
       context: .
       dockerfile: user-service/Dockerfile
-    container_name: melodicity-user-service
+    container_name: soundwave-user-service
     ports:
       - "8081:8081"
 
@@ -178,7 +178,7 @@ services:
     build:
       context: .
       dockerfile: song-service/Dockerfile
-    container_name: melodicity-song-service
+    container_name: soundwave-song-service
     ports:
       - "8182:8082"
 
@@ -187,7 +187,7 @@ services:
     build:
       context: .
       dockerfile: audio-processing-service/Dockerfile
-    container_name: melodicity-audio-processing-service
+    container_name: soundwave-audio-processing-service
     ports:
       - "8083:8083"
 
@@ -196,7 +196,7 @@ services:
     build:
       context: .
       dockerfile: social-service/Dockerfile
-    container_name: melodicity-social-service
+    container_name: soundwave-social-service
     ports:
       - "8084:8084"
 
@@ -205,7 +205,7 @@ services:
     build:
       context: .
       dockerfile: notification-service/Dockerfile
-    container_name: melodicity-notification-service
+    container_name: soundwave-notification-service
     ports:
       - "8085:8085"
 
@@ -214,7 +214,7 @@ services:
     build:
       context: .
       dockerfile: recommendation-service/Dockerfile
-    container_name: melodicity-recommendation-service
+    container_name: soundwave-recommendation-service
     ports:
       - "8086:8086"
 
@@ -223,7 +223,7 @@ services:
     build:
       context: .
       dockerfile: analytics-service/Dockerfile
-    container_name: melodicity-analytics-service
+    container_name: soundwave-analytics-service
     ports:
       - "8087:8087"
 
@@ -232,7 +232,7 @@ services:
     build:
       context: .
       dockerfile: search-service/Dockerfile
-    container_name: melodicity-search-service
+    container_name: soundwave-search-service
     ports:
       - "8088:8088"
 
@@ -241,16 +241,20 @@ services:
     build:
       context: .
       dockerfile: live-service/Dockerfile
-    container_name: melodicity-live-service
+    container_name: soundwave-live-service
     ports:
       - "8089:8089"
 
 networks:
-  melodicity-net:
+  soundwave-net:
     driver: bridge
 
 volumes:
   postgres_data:
+    name: melodicity_postgres_data
   redis_data:
+    name: melodicity_redis_data
   minio_data:
+    name: melodicity_minio_data
   kafka_data:
+    name: melodicity_kafka_data

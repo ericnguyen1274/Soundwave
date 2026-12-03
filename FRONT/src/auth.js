@@ -1,16 +1,30 @@
 const API_BASE = "http://localhost:8081/api/auth";
 
-const ACCESS_TOKEN_KEY = "melodicity_access_token";
-const REFRESH_TOKEN_KEY = "melodicity_refresh_token";
+const ACCESS_TOKEN_KEY = "soundwave_access_token";
+const REFRESH_TOKEN_KEY = "soundwave_refresh_token";
+const LEGACY_ACCESS_TOKEN_KEY = "melodicity_access_token";
+const LEGACY_REFRESH_TOKEN_KEY = "melodicity_refresh_token";
+
+function readMigratedToken(key, legacyKey) {
+  const token = window.localStorage.getItem(key);
+  if (token !== null) return token;
+
+  const legacyToken = window.localStorage.getItem(legacyKey);
+  if (legacyToken !== null) {
+    window.localStorage.setItem(key, legacyToken);
+    window.localStorage.removeItem(legacyKey);
+  }
+  return legacyToken;
+}
 
 export function getAccessToken() {
   if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(ACCESS_TOKEN_KEY);
+  return readMigratedToken(ACCESS_TOKEN_KEY, LEGACY_ACCESS_TOKEN_KEY);
 }
 
 export function getRefreshToken() {
   if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(REFRESH_TOKEN_KEY);
+  return readMigratedToken(REFRESH_TOKEN_KEY, LEGACY_REFRESH_TOKEN_KEY);
 }
 
 function setTokens({ accessToken, refreshToken }) {
@@ -21,6 +35,8 @@ function setTokens({ accessToken, refreshToken }) {
 export function logout() {
   window.localStorage.removeItem(ACCESS_TOKEN_KEY);
   window.localStorage.removeItem(REFRESH_TOKEN_KEY);
+  window.localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY);
+  window.localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY);
 }
 
 async function handleResponse(res) {

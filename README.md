@@ -1,8 +1,8 @@
-# Melodicity
+# Soundwave
 
 [English version](README.en.md)
 
-Melodicity là ứng dụng nghe nhạc với giao diện React và backend Spring Boot theo kiến trúc microservices. Dự án hiện đang trong quá trình phát triển; một số service backend vẫn là khung nền tảng.
+Soundwave là ứng dụng nghe nhạc với giao diện React và backend Spring Boot theo kiến trúc microservices. Dự án hiện đang trong quá trình phát triển; một số service backend vẫn là khung nền tảng.
 
 ## Tính năng hiện có
 
@@ -34,6 +34,14 @@ YOUTUBE_API_KEY=your_youtube_data_api_key docker compose up -d --build
 ```
 
 Thay `your_youtube_data_api_key` bằng API key của bạn. Không commit API key hoặc lưu key thật vào README. Nếu chưa cấu hình key, các endpoint tích hợp YouTube sẽ không hoạt động; các service khác vẫn có thể được khởi chạy.
+
+Nếu đang chạy stack Melodicity cũ, hãy dừng các container cũ trước khi khởi chạy Soundwave:
+
+```bash
+docker compose -p melodicity down
+```
+
+Lệnh trên không xóa Docker volumes; không thêm `-v` nếu cần giữ dữ liệu hiện có.
 
 Kiểm tra các container:
 
@@ -79,7 +87,7 @@ Các service Spring Boot cung cấp health check tại `/actuator/health`. Ví d
 curl http://localhost:8081/actuator/health
 ```
 
-User service hiện dùng cơ sở dữ liệu H2 trong bộ nhớ để phát triển; dữ liệu sẽ bị xóa khi service khởi động lại.
+User service hiện dùng cơ sở dữ liệu H2 trong bộ nhớ để phát triển; dữ liệu sẽ bị xóa khi service khởi động lại. Docker volumes, thông tin đăng nhập PostgreSQL và Kafka cluster ID được giữ nguyên để tương thích với dữ liệu hiện có.
 
 ## Các địa chỉ dịch vụ mặc định
 

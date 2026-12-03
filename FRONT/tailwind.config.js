@@ -1,6 +1,6 @@
 export default {
   content: [
-    "./FRONT/index.html", "./FRONT/melodicity.jsx", "./FRONT/src/**/*.{js,ts,jsx,tsx}",
+    "./FRONT/index.html", "./FRONT/soundwave.jsx", "./FRONT/src/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
     extend: {},

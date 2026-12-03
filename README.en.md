@@ -1,8 +1,8 @@
-# Melodicity
+# Soundwave
 
-[Phiên bản tiếng Việt](README.md)
+[Vietnamese version](README.md)
 
-Melodicity is a music streaming application with a React frontend and a Spring Boot microservices backend. The project is under active development; some backend services are still infrastructure skeletons.
+Soundwave is a music streaming application with a React frontend and a Spring Boot microservices backend. The project is under active development; some backend services are still infrastructure skeletons.
 
 ## Current features
 
@@ -34,6 +34,14 @@ YOUTUBE_API_KEY=your_youtube_data_api_key docker compose up -d --build
 ```
 
 Replace `your_youtube_data_api_key` with your own API key. Do not commit API keys or put real keys in this README. Without a key, the YouTube integration endpoints will not work, but the other services can still start.
+
+If the old Melodicity stack is running, stop its containers before starting Soundwave:
+
+```bash
+docker compose -p melodicity down
+```
+
+This command does not remove Docker volumes. Do not add `-v` if you need to keep existing data.
 
 Check the containers:
 
@@ -79,7 +87,7 @@ Spring Boot services expose health checks at `/actuator/health`. For example:
 curl http://localhost:8081/actuator/health
 ```
 
-The user service currently uses an in-memory H2 database for development, so its data is cleared when the service restarts.
+The user service currently uses an in-memory H2 database for development, so its data is cleared when the service restarts. Docker volumes keep their legacy names so existing data can be reused. The PostgreSQL database credentials and Kafka cluster ID also remain unchanged for compatibility with existing data.
 
 ## Default service addresses
 
