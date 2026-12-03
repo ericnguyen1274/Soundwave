@@ -1,5 +1,7 @@
 # Melodicity
 
+[English version](README.en.md)
+
 Melodicity là ứng dụng nghe nhạc với giao diện React và backend Spring Boot theo kiến trúc microservices. Dự án hiện đang trong quá trình phát triển; một số service backend vẫn là khung nền tảng.
 
 ## Tính năng hiện có
